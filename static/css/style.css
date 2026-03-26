@@ -5,6 +5,7 @@
     --text-primary: #f8f9fa;
     --text-secondary: #94a3b8;
     --border: #2d2d30;
+    --success: #00f5d4;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -14,6 +15,22 @@ body { background: var(--bg-dark); color: var(--text-primary); font-family: 'Int
 /* Navigation */
 .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
 .top-nav h1 span { color: var(--accent); }
+.btn-settings { background: #222; border: 1px solid var(--border); color: white; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+
+/* Step UI */
+.upload-section { background: var(--card-bg); padding: 40px; border-radius: 24px; border: 1px solid var(--border); }
+.drop-ui { border: 2px dashed var(--border); border-radius: 16px; padding: 60px; text-align: center; cursor: pointer; transition: 0.3s; }
+.drop-ui:hover { border-color: var(--accent); background: rgba(157, 78, 221, 0.05); }
+
+/* Audio Setup Bar */
+.audio-setup-bar { background: #1a1a1d; padding: 20px; border-radius: 12px; margin-top: 20px; border: 1px solid var(--border); }
+.bgm-controls { display: flex; align-items: center; gap: 15px; margin-top: 10px; }
+#bgm-name { font-size: 0.8rem; color: var(--success); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bgm-volume { width: 120px; cursor: pointer; accent-color: var(--accent); }
+
+.config-bar { display: flex; align-items: flex-end; gap: 20px; margin-top: 25px; }
+.input-group { flex: 1; }
+.input-group select { width: 100%; background: #222; color: white; border: 1px solid var(--border); padding: 12px; border-radius: 8px; margin-top: 5px; }
 
 /* Video Preview Box */
 .preview-box { position: relative; border-radius: 12px; overflow: hidden; margin-bottom: 15px; aspect-ratio: 16/9; background: #000; border: 1px solid #333; cursor: pointer; }

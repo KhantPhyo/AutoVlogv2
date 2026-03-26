@@ -11,7 +11,6 @@ app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['OUTPUT_FOLDER'] = 'output'
 app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024
 
-# Global job tracker
 jobs = {}
 
 def get_config():
@@ -30,6 +29,15 @@ def update_config():
 def index():
     return render_template('index.html', config=get_config())
 
+@app.route('/upload_bgm', methods=['POST'])
+def upload_bgm():
+    if 'bgm' not in request.files: return jsonify({"error": "No file"}), 400
+    file = request.files['bgm']
+    filename = secure_filename(file.filename)
+    path = os.path.join(app.config['UPLOAD_FOLDER'], f"bgm_{uuid.uuid4()}_{filename}")
+    file.save(path)
+    return jsonify({"bgm_path": path, "bgm_name": filename})
+
 @app.route('/analyze', methods=['POST'])
 def analyze():
     if 'video' not in request.files: return jsonify({"error": "No file"}), 400
@@ -44,13 +52,11 @@ def analyze():
     enable_subtitles = request.form.get('enable_subtitles') == 'on'
     
     editor = VlogEditor(config, model_name=ai_model)
-    
-    # Pass job_id for preview generation
     segments = editor.analyze(input_path, job_id, enable_subtitles=enable_subtitles)
     
     jobs[job_id] = {
         "input_path": input_path, "filename": filename,
-        "segments": segments, "status": "Ready to Render", "progress": 0, "completed": False
+        "segments": segments, "status": "Ready", "progress": 0, "completed": False
     }
     return jsonify({"job_id": job_id, "segments": segments})
 
@@ -58,46 +64,38 @@ def analyze():
 def render():
     data = request.json
     job_id = data.get('job_id')
-    timeline = data.get('timeline')
     if job_id not in jobs: return jsonify({"error": "Job not found"}), 404
 
     def run_job():
         try:
             config = get_config()
             editor = VlogEditor(config)
-            output_filename = f"edited_{job_id}_{jobs[job_id]['filename']}"
+            output_filename = f"v1_{job_id}_{os.path.splitext(jobs[job_id]['filename'])[0]}.mp4"
             output_path = os.path.join(app.config['OUTPUT_FOLDER'], output_filename)
             
-            # Progress Callback for Frontend
-            def progress_cb(status_msg, percentage):
-                jobs[job_id]['status'] = status_msg
-                jobs[job_id]['progress'] = percentage
+            def cb(status, prog):
+                jobs[job_id]['status'], jobs[job_id]['progress'] = status, prog
 
-            editor.edit(jobs[job_id]['input_path'], output_path, timeline, progress_callback=progress_cb)
+            editor.edit(
+                jobs[job_id]['input_path'], 
+                output_path, 
+                data.get('timeline'), 
+                bgm_path=data.get('bgm_path'),
+                bgm_volume=data.get('bgm_volume', 0.2),
+                progress_callback=cb
+            )
             
-            jobs[job_id]['status'] = "Finished"
-            jobs[job_id]['progress'] = 100
-            jobs[job_id]['completed'] = True
+            jobs[job_id]['status'], jobs[job_id]['progress'], jobs[job_id]['completed'] = "Finished", 100, True
             jobs[job_id]['output_url'] = f"/output/{output_filename}"
         except Exception as e:
-            print(f"Render Error: {e}")
-            jobs[job_id]['status'] = f"Error: {str(e)}"
-            jobs[job_id]['error'] = True
+            jobs[job_id]['status'], jobs[job_id]['error'] = f"Error: {str(e)}", True
 
-    thread = threading.Thread(target=run_job)
-    thread.start()
-    return jsonify({"status": "Rendering started", "job_id": job_id})
+    threading.Thread(target=run_job).start()
+    return jsonify({"status": "Rendering started"})
 
 @app.route('/status/<job_id>')
 def status(job_id):
-    if job_id not in jobs: return jsonify({"error": "Job not found"}), 404
-    return jsonify({
-        "status": jobs[job_id].get('status', 'Processing'),
-        "progress": jobs[job_id].get('progress', 0),
-        "completed": jobs[job_id].get('completed', False),
-        "error": jobs[job_id].get('error', False),
-        "output_url": jobs[job_id].get('output_url', '')
-    })
+    return jsonify(jobs.get(job_id, {"error": "Not found"}))
 
 @app.route('/output/<filename>')
 def download_file(filename):

@@ -36,6 +36,21 @@
                         <p>Drop Video to Analyze Segments</p>
                         <span class="file-info" id="file-info">No file selected</span>
                     </div>
+                    
+                    <!-- NEW: BGM Section -->
+                    <div class="audio-setup-bar">
+                        <div class="input-group">
+                            <label>🎵 Background Music</label>
+                            <input type="file" id="bgm-input" accept="audio/*" class="hidden">
+                            <div class="bgm-controls">
+                                <button type="button" class="btn-secondary" id="browse-bgm">Browse BGM</button>
+                                <span id="bgm-name">No Music Selected</span>
+                                <input type="range" id="bgm-volume" min="0" max="1" step="0.05" value="0.2">
+                                <label>Vol</label>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="config-bar">
                         <div class="input-group">
                             <label>Model</label>
